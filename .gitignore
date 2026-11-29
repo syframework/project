@@ -7,3 +7,5 @@ assets/css/app.css*
 assets/js/app.js*
 protected/templates/**/*.css
 protected/src/**/*.css
+.phpunit.cache
+phpunit.xml

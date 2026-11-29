@@ -48,6 +48,7 @@ remembered in a state file — every decision is derived from the filesystem.
 | `composer sy doctor` | Exits non zero when a plugin file or `assets/css/app.css` is missing. A missing `protected/conf/*.ini` is only a warning: the next install generates it. |
 | `composer chown` | Gives the current user back the files created as root by the Docker build (WSL). |
 | `composer format`, `composer check` | PHP_CodeSniffer fixer and checker. |
+| `composer test` | Runs the project suite with PHPUnit: `composer test [FILE OR DIRECTORY]`. |
 
 ### Migration to 3.0
 
@@ -94,6 +95,34 @@ composer sy install no-build no-db        # files only
 composer sy db info                       # positional task, no separator needed
 protected/vendor/bin/sy install --dry-run # direct call: flags are kept as-is
 ```
+
+## Tests
+
+The skeleton ships a PHPUnit 10 harness; a project only adds tests under `tests/`:
+
+```bash
+composer test                                # the whole suite
+composer test tests/SmokeTest.php            # one file
+composer test -- --filter testTheAutoloader  # options need the `--` separator
+```
+
+`phpunit.xml.dist` bootstraps `tests/bootstrap.php`: the Composer autoloader,
+plus `protected/conf/conf.php` **once the project is installed**. A fresh clone —
+or a CI job that runs before `sy install` — therefore still runs every test that
+does not need the configuration, and the ones that do call `markTestSkipped()`
+with the reason. Coverage is collected on `protected/src`, the code this project
+owns; the framework packages are covered by their own suites.
+
+| Where | What belongs there |
+|---|---|
+| `tests/` (`Project\Tests\`, PSR-4) | the behaviour this project wires: services, pages, forms, URL converters, components |
+| the framework packages | the generic mechanism (routing, containers, cache, HTML policy…), each tested in its own repository |
+
+Overriding the configuration is a matter of copying `phpunit.xml.dist` to
+`phpunit.xml`, which is git-ignored: that is where a project adds a database
+channel, an environment variable or a stricter error policy. Composer consumes
+the options it knows before they reach PHPUnit — `composer test --filter …` runs
+the whole suite, `composer test -- --filter …` filters.
 
 ## Configuration
 

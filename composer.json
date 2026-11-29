@@ -25,9 +25,15 @@
 		}
 	},
 	"require-dev": {
+		"phpunit/phpunit": "^10",
 		"sy/coding-standard": "*",
 		"sy/flyway": "*",
 		"sy/genini": "*"
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"Project\\Tests\\": "tests/"
+		}
 	},
 	"scripts": {
 		"post-create-project-cmd": [
@@ -42,12 +48,14 @@
 		"sy": "@php protected/vendor/bin/sy",
 		"format": "protected/vendor/bin/phpcbf --colors --standard=protected/vendor/sy/coding-standard/ruleset.xml",
 		"check": "protected/vendor/bin/phpcs --colors --standard=protected/vendor/sy/coding-standard/ruleset.xml",
+		"test": "phpunit",
 		"chown": "sudo chown -R \"$USER\":\"$USER\" ."
 	},
 	"scripts-descriptions": {
 		"sy": "Framework installer: composer sy <install|plan|sync|build|db|doctor>",
 		"format": "Format the PHP coding style: composer format [FILE OR DIRECTORY]",
 		"check": "Check the PHP coding style: composer check [FILE OR DIRECTORY]",
+		"test": "Run the project test suite: composer test [FILE OR DIRECTORY]",
 		"chown": "Give the current user back the files created as root by the Docker build (WSL)"
 	},
 	"extra": {
