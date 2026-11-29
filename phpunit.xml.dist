@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:noNamespaceSchemaLocation="protected/vendor/phpunit/phpunit/phpunit.xsd"
-	bootstrap="tests/bootstrap.php"
+	bootstrap="protected/tests/bootstrap.php"
 	colors="true"
 	cacheDirectory=".phpunit.cache"
 	beStrictAboutOutputDuringTests="true"
 >
 	<testsuites>
 		<testsuite name="project">
-			<directory>tests</directory>
+			<directory>protected/tests</directory>
 		</testsuite>
 	</testsuites>
 	<source>

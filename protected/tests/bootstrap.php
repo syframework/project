@@ -9,8 +9,8 @@
  * need the configuration.
  */
 
-require dirname(__DIR__) . '/protected/vendor/autoload.php';
+require dirname(__DIR__) . '/vendor/autoload.php';
 
-if (is_file(dirname(__DIR__) . '/protected/conf/database.ini')) {
-	require dirname(__DIR__) . '/protected/conf/conf.php';
+if (is_file(dirname(__DIR__) . '/conf/database.ini')) {
+	require dirname(__DIR__) . '/conf/conf.php';
 }

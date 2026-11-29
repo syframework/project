@@ -98,15 +98,15 @@ protected/vendor/bin/sy install --dry-run # direct call: flags are kept as-is
 
 ## Tests
 
-The skeleton ships a PHPUnit 10 harness; a project only adds tests under `tests/`:
+The skeleton ships a PHPUnit 10 harness; a project only adds tests under `protected/tests/`:
 
 ```bash
 composer test                                # the whole suite
-composer test tests/SmokeTest.php            # one file
+composer test protected/tests/SmokeTest.php  # one file
 composer test -- --filter testTheAutoloader  # options need the `--` separator
 ```
 
-`phpunit.xml.dist` bootstraps `tests/bootstrap.php`: the Composer autoloader,
+`phpunit.xml.dist` bootstraps `protected/tests/bootstrap.php`: the Composer autoloader,
 plus `protected/conf/conf.php` **once the project is installed**. A fresh clone —
 or a CI job that runs before `sy install` — therefore still runs every test that
 does not need the configuration, and the ones that do call `markTestSkipped()`
@@ -115,7 +115,7 @@ owns; the framework packages are covered by their own suites.
 
 | Where | What belongs there |
 |---|---|
-| `tests/` (`Project\Tests\`, PSR-4) | the behaviour this project wires: services, pages, forms, URL converters, components |
+| `protected/tests/` (`Project\Tests\`, PSR-4) | the behaviour this project wires: services, pages, forms, URL converters, components |
 | the framework packages | the generic mechanism (routing, containers, cache, HTML policy…), each tested in its own repository |
 
 Overriding the configuration is a matter of copying `phpunit.xml.dist` to
