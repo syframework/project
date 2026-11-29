@@ -52,7 +52,7 @@
 	},
 	"extra": {
 		"sy": {
-			"build": "id -nG \"$USER\" | grep -qw docker && SUDO=sudo;$SUDO docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:slim /bin/bash -c \"npm install;npm install -g gulp-cli;gulp build\" && sudo chown -R \"$USER\" assets",
+			"build": "if ! id -nG \"$USER\" | grep -qw docker; then echo \"build skipped: $USER is not in the docker group\" >&2; exit 0; fi; docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:24-slim sh -c 'if [ -f package-lock.json ]; then npm ci; else npm install; fi; npm install -g gulp-cli; gulp build' && sudo chown -R \"$USER\" assets && sudo find . -maxdepth 1 \\( -name node_modules -o -name package-lock.json \\) -exec chown -R \"$USER\" {} +",
 			"ini": {
 				"database": {
 					"file": "protected/conf/database.ini",
