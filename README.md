@@ -4,7 +4,10 @@ A skeleton to start a new website. Build with [sy/bootstrap](https://github.com/
 
 ## Requirements
 
-- Docker
+- PHP 8.1+
+- Docker, for the asset build: `extra.sy.build` skips itself (exit 0) when the current
+  user is not in the `docker` group, so a machine without Docker can still install and
+  deploy
 
 ## Installation
 
@@ -42,7 +45,7 @@ remembered in a state file — every decision is derived from the filesystem.
 | `protected/vendor/bin/sy <verb>` | The same installer, without Composer: flags are not intercepted, which is what a deploy script needs. |
 | `composer sy db [task]` | Flyway on the core schema and on every plugin schema. `migrate` by default; `info`, `repair`, `clean`, `validate` and `baseline` are accepted. |
 | `composer sy build` | Rebuilds the CSS and JS assets on demand. |
-| `composer sy doctor` | Exits non zero when a plugin file, `assets/css/app.css` or a configuration file is missing. |
+| `composer sy doctor` | Exits non zero when a plugin file or `assets/css/app.css` is missing. A missing `protected/conf/*.ini` is only a warning: the next install generates it. |
 | `composer chown` | Gives the current user back the files created as root by the Docker build (WSL). |
 | `composer format`, `composer check` | PHP_CodeSniffer fixer and checker. |
 
@@ -78,23 +81,29 @@ Everything lives in `composer.json`, under `extra.sy`:
 ```json
 "extra": {
 	"sy": {
-		"build": "docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:slim gulp build",
+		"build": "if ! id -nG \"$USER\" | grep -qw docker; then echo \"build skipped: $USER is not in the docker group\" >&2; exit 0; fi; docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:24-slim sh -c 'if [ -f package-lock.json ]; then npm ci; else npm install; fi; npm install -g gulp-cli; gulp build' && sudo chown -R \"$USER\" assets && sudo find . -maxdepth 1 \\( -name node_modules -o -name package-lock.json \\) -exec chown -R \"$USER\" {} +",
 		"ini": {
-			"database": { "file": "protected/conf/database.ini", "input": { "host": { "question": "MySQL hostname" } } },
-			"smtp": { "file": "protected/conf/smtp.ini", "input": { "host": { "question": "SMTP hostname" } } }
-		},
-		"install": ["php protected/bin/seed.php"]
+			"database": { "file": "protected/conf/database.ini", "input": { … } },
+			"smtp": { "file": "protected/conf/smtp.ini", "input": { … } }
+		}
 	}
 }
 ```
 
 - `build` is the shell command compiling the project assets; it runs in the
   project root and only when a plugin SCSS file is newer than
-  `assets/css/app.css`;
-- `ini` lists the configuration files `genini` generates when they are missing,
-  with the questions asked to the developer;
-- `install` lists the shell commands run once, just after the INI generation, so
-  a later `sy install` does nothing.
+  `assets/css/app.css`. The shipped command skips itself with exit 0 when `$USER` is
+  not in the `docker` group, installs from `package-lock.json` (`npm ci`) when a lock
+  exists, pins `node:24-slim` instead of a moving tag, and gives the files Docker
+  created back to the current user (`chown` on `assets/`, `node_modules`,
+  `package-lock.json`);
+- `ini` lists the configuration files `genini` generates when they are missing, with
+  the questions asked to the developer. The skeleton declares six database questions
+  (`host`, `port`, `dbname`, `username`, `password`, `charset`) and five SMTP ones
+  (`host`, `port`, `username`, `password`, `encryption`); the `input` maps are shortened
+  above;
+- `install` — absent from the skeleton — lists shell commands run **once**, just after
+  the INI generation, so a later `sy install` does nothing: the place for a seed script.
 
 Add an entry to `ini` for a project-specific file, and a command to `install`
 for anything `genini` cannot express.
