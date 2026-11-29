@@ -49,6 +49,27 @@ remembered in a state file — every decision is derived from the filesystem.
 | `composer chown` | Gives the current user back the files created as root by the Docker build (WSL). |
 | `composer format`, `composer check` | PHP_CodeSniffer fixer and checker. |
 
+### Migration to 3.0
+
+`sy/bootstrap 3.0.0` deletes the `Sy\Bootstrap\Plugin` class: the lifecycle only
+runs through `bin/sy`, and the Composer hooks must call the script instead of a
+PHP callback.
+
+| 1.x / 2.x wiring | 3.0 wiring |
+|---|---|
+| `"post-install-cmd": ["Sy\Bootstrap\Plugin::installPlugins"]` | `"post-install-cmd": ["@sy install"]` |
+| `"post-update-cmd": ["Sy\Bootstrap\Plugin::dbMigrateIfConfigured"]` | `"post-update-cmd": ["@sy install"]` |
+| `"post-create-project-cmd": ["Sy\Bootstrap\Plugin::installProjectFirst"]` | `"post-create-project-cmd": ["@sy install"]` |
+| `"post-package-install"` / `"post-package-update"` → `Plugin::postPackageInstall` | **remove both**, they no longer exist and copied nothing on a deploy where no version changed |
+| `"sy": "@php protected/vendor/bin/sy"` | unchanged, and the only alias besides the developer tools |
+
+Two things make the jump safe to prepare: a project on `^2` never receives `3.0`
+through an ordinary `composer update`, and `composer install-plugin <name>`
+becomes `composer require sy/bootstrap-<name>` (the hook then runs `@sy install`).
+A project that still wires the per-package events will fail its next
+`composer install` with a class-not-found error — that is the intended signal,
+and the fix is the table above.
+
 ### Migration from 7.x
 
 | 7.x command | 8.0.0 command |
