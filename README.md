@@ -103,7 +103,7 @@ The configuration lives in the `test` script itself, so there is no `phpunit.xml
 to keep in sync:
 
 ```json
-"test": "phpunit --bootstrap protected/tests/bootstrap.php --coverage-text --coverage-filter protected/src protected/tests"
+"test": "XDEBUG_MODE=coverage phpunit --bootstrap protected/tests/bootstrap.php --coverage-text --coverage-filter protected/src protected/tests"
 ```
 
 ```bash
@@ -132,14 +132,13 @@ reason.
 | the framework packages | the generic mechanism (routing, containers, cache, HTML policy…), each tested in its own repository |
 
 Coverage is part of the script, filtered on `protected/src` — the code this
-project owns. It needs a coverage driver enabled **in coverage mode**:
+project owns. The `XDEBUG_MODE=coverage` prefix enables the driver for that one
+process, so `composer test` is green without any shell preparation. On a machine
+with no coverage driver at all, call PHPUnit without the coverage flags:
 
 ```bash
-XDEBUG_MODE=coverage composer test
+protected/vendor/bin/phpunit --bootstrap protected/tests/bootstrap.php protected/tests
 ```
-
-Without it, PHPUnit reports `XDEBUG_MODE=coverage … has to be set` and the script
-exits `1`, as the framework packages' own `test` script does.
 
 ## Configuration
 

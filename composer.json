@@ -48,7 +48,7 @@
 		"sy": "@php protected/vendor/bin/sy",
 		"format": "protected/vendor/bin/phpcbf --colors --standard=protected/vendor/sy/coding-standard/ruleset.xml",
 		"check": "protected/vendor/bin/phpcs --colors --standard=protected/vendor/sy/coding-standard/ruleset.xml",
-		"test": "phpunit --bootstrap protected/tests/bootstrap.php --coverage-text --coverage-filter protected/src protected/tests",
+		"test": "XDEBUG_MODE=coverage phpunit --bootstrap protected/tests/bootstrap.php --coverage-text --coverage-filter protected/src protected/tests",
 		"chown": "sudo chown -R \"$USER\":\"$USER\" ."
 	},
 	"scripts-descriptions": {
