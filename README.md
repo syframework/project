@@ -98,31 +98,45 @@ protected/vendor/bin/sy install --dry-run # direct call: flags are kept as-is
 
 ## Tests
 
-The skeleton ships a PHPUnit 10 harness; a project only adds tests under `protected/tests/`:
+The skeleton ships PHPUnit 10; a project only adds tests under `protected/tests/`.
+The configuration lives in the `test` script itself, so there is no `phpunit.xml`
+to keep in sync:
 
-```bash
-composer test                                # the whole suite
-composer test protected/tests/SmokeTest.php  # one file
-composer test -- --filter testTheAutoloader  # options need the `--` separator
+```json
+"test": "phpunit --bootstrap protected/tests/bootstrap.php protected/tests"
 ```
 
-`phpunit.xml.dist` bootstraps `protected/tests/bootstrap.php`: the Composer autoloader,
-plus `protected/conf/conf.php` **once the project is installed**. A fresh clone —
-or a CI job that runs before `sy install` — therefore still runs every test that
-does not need the configuration, and the ones that do call `markTestSkipped()`
-with the reason. Coverage is collected on `protected/src`, the code this project
-owns; the framework packages are covered by their own suites.
+```bash
+composer test                                 # the whole suite
+composer test -- --filter SmokeTest           # one class
+composer test -- --filter testTheAutoloader   # one method
+```
+
+Options go after `--`: Composer consumes the ones it knows before they reach
+PHPUnit. The suite path is part of the script, so an extra path would be run **in
+addition** to it — to run a single file, call PHPUnit directly:
+
+```bash
+protected/vendor/bin/phpunit --bootstrap protected/tests/bootstrap.php protected/tests/SmokeTest.php
+```
+
+`protected/tests/bootstrap.php` loads the Composer autoloader, plus
+`protected/conf/conf.php` **once the project is installed**. A fresh clone — or a
+CI job that runs before `sy install` — therefore still runs every test that does
+not need the configuration, and the ones that do call `markTestSkipped()` with the
+reason.
 
 | Where | What belongs there |
 |---|---|
 | `protected/tests/` (`Project\Tests\`, PSR-4) | the behaviour this project wires: services, pages, forms, URL converters, components |
 | the framework packages | the generic mechanism (routing, containers, cache, HTML policy…), each tested in its own repository |
 
-Overriding the configuration is a matter of copying `phpunit.xml.dist` to
-`phpunit.xml`, which is git-ignored: that is where a project adds a database
-channel, an environment variable or a stricter error policy. Composer consumes
-the options it knows before they reach PHPUnit — `composer test --filter …` runs
-the whole suite, `composer test -- --filter …` filters.
+Coverage is opt-in and needs a driver; left in the default script, a machine
+without one would end every run on a PHPUnit warning:
+
+```bash
+XDEBUG_MODE=coverage composer test -- --coverage-text --coverage-filter protected/src
+```
 
 ## Configuration
 
