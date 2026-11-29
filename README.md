@@ -103,7 +103,7 @@ The configuration lives in the `test` script itself, so there is no `phpunit.xml
 to keep in sync:
 
 ```json
-"test": "phpunit --bootstrap protected/tests/bootstrap.php protected/tests"
+"test": "phpunit --bootstrap protected/tests/bootstrap.php --coverage-text --coverage-filter protected/src protected/tests"
 ```
 
 ```bash
@@ -131,12 +131,15 @@ reason.
 | `protected/tests/` (`Project\Tests\`, PSR-4) | the behaviour this project wires: services, pages, forms, URL converters, components |
 | the framework packages | the generic mechanism (routing, containers, cache, HTML policy…), each tested in its own repository |
 
-Coverage is opt-in and needs a driver; left in the default script, a machine
-without one would end every run on a PHPUnit warning:
+Coverage is part of the script, filtered on `protected/src` — the code this
+project owns. It needs a coverage driver enabled **in coverage mode**:
 
 ```bash
-XDEBUG_MODE=coverage composer test -- --coverage-text --coverage-filter protected/src
+XDEBUG_MODE=coverage composer test
 ```
+
+Without it, PHPUnit reports `XDEBUG_MODE=coverage … has to be set` and the script
+exits `1`, as the framework packages' own `test` script does.
 
 ## Configuration
 
