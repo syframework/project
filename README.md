@@ -4,7 +4,10 @@ A skeleton to start a new website. Build with [sy/bootstrap](https://github.com/
 
 ## Requirements
 
-- Docker
+- PHP 8.1+
+- Docker, for the asset build: `extra.sy.build` skips itself (exit 0) when the current
+  user is not in the `docker` group, so a machine without Docker can still install and
+  deploy
 
 ## Installation
 
@@ -36,18 +39,106 @@ remembered in a state file — every decision is derived from the filesystem.
 | `composer create-project sy/project [DIRECTORY]` | Installs the dependencies, then runs `sy install`: asks for the missing INI files, builds the assets, migrates the database. |
 | `composer install` | Installs the dependencies, then `sy install`. |
 | `composer update` | Updates the dependencies, then `sy install`. |
-| `composer require sy/bootstrap-<plugin>` | Installs the plugin, then `sy install` runs through `post-update-cmd`. |
-| `composer install-plugin <plugin> [version]` | Shorthand for `composer require sy/bootstrap-<plugin>[:version]`. |
-| `composer sy <verb>` | Any installer verb directly: `install`, `sync`, `build`, `db`, `doctor`. |
-| `composer db [task]` | Flyway on the core schema and on every plugin schema. `migrate` by default; `info`, `repair`, `clean`, `validate` and `baseline` are accepted. |
-| `composer build` | Rebuilds the CSS and JS assets on demand. |
-| `composer doctor` | Exits non zero when a plugin file, `assets/css/app.css` or a configuration file is missing. |
+| `composer require sy/bootstrap-<plugin>[:version]` | Installs the plugin, then `sy install` runs through `post-update-cmd`. |
+| `composer sy <verb>` | Any installer verb directly: `install`, `plan`, `sync`, `build`, `db`, `doctor`. |
+| `composer sy plan` | Abbreviation of `composer sy install dry-run`: prints every command instead of running it. |
+| `protected/vendor/bin/sy <verb>` | The same installer, without Composer: flags are not intercepted, which is what a deploy script needs. |
+| `composer sy db [task]` | Flyway on the core schema and on every plugin schema. `migrate` by default; `info`, `repair`, `clean`, `validate` and `baseline` are accepted. |
+| `composer sy build` | Rebuilds the CSS and JS assets on demand. |
+| `composer sy doctor` | Exits non zero when a plugin file or `assets/css/app.css` is missing. A missing `protected/conf/*.ini` is only a warning: the next install generates it. |
 | `composer chown` | Gives the current user back the files created as root by the Docker build (WSL). |
 | `composer format`, `composer check` | PHP_CodeSniffer fixer and checker. |
+| `composer test` | Runs the project suite with PHPUnit: `composer test [FILE OR DIRECTORY]`. |
 
-Composer swallows the flags placed after a script name, so pass them through
-the installer itself: `composer sy install --dry-run`, or
-`protected/vendor/bin/sy install --dry-run`.
+### Migration to 3.0
+
+`sy/bootstrap 3.0.0` deletes the `Sy\Bootstrap\Plugin` class: the lifecycle only
+runs through `bin/sy`, and the Composer hooks must call the script instead of a
+PHP callback.
+
+| 1.x / 2.x wiring | 3.0 wiring |
+|---|---|
+| `"post-install-cmd": ["Sy\Bootstrap\Plugin::installPlugins"]` | `"post-install-cmd": ["@sy install"]` |
+| `"post-update-cmd": ["Sy\Bootstrap\Plugin::dbMigrateIfConfigured"]` | `"post-update-cmd": ["@sy install"]` |
+| `"post-create-project-cmd": ["Sy\Bootstrap\Plugin::installProjectFirst"]` | `"post-create-project-cmd": ["@sy install"]` |
+| `"post-package-install"` / `"post-package-update"` → `Plugin::postPackageInstall` | **remove both**, they no longer exist and copied nothing on a deploy where no version changed |
+| `"sy": "@php protected/vendor/bin/sy"` | unchanged, and the only alias besides the developer tools |
+
+Two things make the jump safe to prepare: a project on `^2` never receives `3.0`
+through an ordinary `composer update`, and `composer install-plugin <name>`
+becomes `composer require sy/bootstrap-<name>` (the hook then runs `@sy install`).
+A project that still wires the per-package events will fail its next
+`composer install` with a class-not-found error — that is the intended signal,
+and the fix is the table above.
+
+### Migration from 7.x
+
+| 7.x command | 8.0.0 command |
+|---|---|
+| `composer install-project` | `composer sy install` |
+| `composer install-plugin <plugin> [version]` | `composer require sy/bootstrap-<plugin>[:version]` |
+| `composer db [task]` | `composer sy db [task]` |
+| `composer build` | `composer sy build` |
+| `composer doctor` | `composer sy doctor` |
+
+The installer modifiers are **positional** and apply to every verb: `dry-run`,
+`quiet`, `no-build`, `no-db`, `no-templates`. Composer would consume the `--`
+form before it reaches the installer — `composer sy install --dry-run` silently
+runs a real install — so it is only accepted on a direct call.
+
+```bash
+composer sy install dry-run               # print the commands, run nothing
+composer sy db info dry-run               # same modifier, any verb
+composer sy install quiet                 # no output, exit code only
+composer sy plan                          # abbreviation of `install dry-run`
+composer sy install no-build no-db        # files only
+composer sy db info                       # positional task, no separator needed
+protected/vendor/bin/sy install --dry-run # direct call: flags are kept as-is
+```
+
+## Tests
+
+The skeleton ships PHPUnit 10; a project only adds tests under `protected/tests/`.
+The configuration lives in the `test` script itself, so there is no `phpunit.xml`
+to keep in sync:
+
+```json
+"test": "XDEBUG_MODE=coverage phpunit --bootstrap protected/tests/bootstrap.php --coverage-text --coverage-filter protected/src protected/tests"
+```
+
+```bash
+composer test                                 # the whole suite
+composer test -- --filter SmokeTest           # one class
+composer test -- --filter testTheAutoloader   # one method
+```
+
+Options go after `--`: Composer consumes the ones it knows before they reach
+PHPUnit. The suite path is part of the script, so an extra path would be run **in
+addition** to it — to run a single file, call PHPUnit directly:
+
+```bash
+protected/vendor/bin/phpunit --bootstrap protected/tests/bootstrap.php protected/tests/SmokeTest.php
+```
+
+`protected/tests/bootstrap.php` loads the Composer autoloader, plus
+`protected/conf/conf.php` **once the project is installed**. A fresh clone — or a
+CI job that runs before `sy install` — therefore still runs every test that does
+not need the configuration, and the ones that do call `markTestSkipped()` with the
+reason.
+
+| Where | What belongs there |
+|---|---|
+| `protected/tests/` (`Project\Tests\`, PSR-4) | the behaviour this project wires: services, pages, forms, URL converters, components |
+| the framework packages | the generic mechanism (routing, containers, cache, HTML policy…), each tested in its own repository |
+
+Coverage is part of the script, filtered on `protected/src` — the code this
+project owns. The `XDEBUG_MODE=coverage` prefix enables the driver for that one
+process, so `composer test` is green without any shell preparation. On a machine
+with no coverage driver at all, call PHPUnit without the coverage flags:
+
+```bash
+protected/vendor/bin/phpunit --bootstrap protected/tests/bootstrap.php protected/tests
+```
 
 ## Configuration
 
@@ -56,23 +147,29 @@ Everything lives in `composer.json`, under `extra.sy`:
 ```json
 "extra": {
 	"sy": {
-		"build": "docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:slim gulp build",
+		"build": "if ! id -nG \"$USER\" | grep -qw docker; then echo \"build skipped: $USER is not in the docker group\" >&2; exit 0; fi; docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:24-slim sh -c 'if [ -f package-lock.json ]; then npm ci; else npm install; fi; npm install -g gulp-cli; gulp build' && sudo chown -R \"$USER\" assets && sudo find . -maxdepth 1 \\( -name node_modules -o -name package-lock.json \\) -exec chown -R \"$USER\" {} +",
 		"ini": {
-			"database": { "file": "protected/conf/database.ini", "input": { "host": { "question": "MySQL hostname" } } },
-			"smtp": { "file": "protected/conf/smtp.ini", "input": { "host": { "question": "SMTP hostname" } } }
-		},
-		"install": ["php protected/bin/seed.php"]
+			"database": { "file": "protected/conf/database.ini", "input": { … } },
+			"smtp": { "file": "protected/conf/smtp.ini", "input": { … } }
+		}
 	}
 }
 ```
 
 - `build` is the shell command compiling the project assets; it runs in the
   project root and only when a plugin SCSS file is newer than
-  `assets/css/app.css`;
-- `ini` lists the configuration files `genini` generates when they are missing,
-  with the questions asked to the developer;
-- `install` lists the shell commands run once, just after the INI generation, so
-  a later `sy install` does nothing.
+  `assets/css/app.css`. The shipped command skips itself with exit 0 when `$USER` is
+  not in the `docker` group, installs from `package-lock.json` (`npm ci`) when a lock
+  exists, pins `node:24-slim` instead of a moving tag, and gives the files Docker
+  created back to the current user (`chown` on `assets/`, `node_modules`,
+  `package-lock.json`);
+- `ini` lists the configuration files `genini` generates when they are missing, with
+  the questions asked to the developer. The skeleton declares six database questions
+  (`host`, `port`, `dbname`, `username`, `password`, `charset`) and five SMTP ones
+  (`host`, `port`, `username`, `password`, `encryption`); the `input` maps are shortened
+  above;
+- `install` — absent from the skeleton — lists shell commands run **once**, just after
+  the INI generation, so a later `sy install` does nothing: the place for a seed script.
 
 Add an entry to `ini` for a project-specific file, and a command to `install`
 for anything `genini` cannot express.
@@ -91,7 +188,7 @@ for anything `genini` cannot express.
 - the migrations run per plugin schema, each with its own
   `flyway_<plugin>_history` table.
 
-`composer doctor` is the cheapest way to check a deployment: it exits non zero
+`composer sy doctor` is the cheapest way to check a deployment: it exits non zero
 when a plugin asset is missing from the project, which is exactly the failure a
 `git clean` or a stale deploy produces.
 
@@ -130,7 +227,7 @@ When a new project is created, the database is created with this SQL script: ```
 
 We use [Flyway](https://flywaydb.org/) to manage database changes. Here is the composer custom command:
 ```
-composer db [FLYWAY COMMAND]
+composer sy db [task]
 ```
 
 Flyway commands:
@@ -143,14 +240,14 @@ Flyway commands:
 
 Example:
 ```
-composer db migrate
+composer sy db migrate
 ```
 
 ## Build CSS & JS
 
 We have a composer custom command for building CSS and JS assets:
 ```
-composer build
+composer sy build
 ```
 
 But it's recommended to install NodeJS and Gulp if you have to rebuild frequently the CSS or JS.

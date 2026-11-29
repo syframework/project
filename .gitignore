@@ -1,8 +1,6 @@
 protected/log
 protected/vendor
-composer.lock
 node_modules/
-package-lock.json
 upload/
 *.ini
 assets/css/app.css*
