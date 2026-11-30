@@ -20,12 +20,10 @@ class Api extends \Sy\Bootstrap\Application\Api {
 		return parent::security();
 	}
 
-	/**
-	 * Example: create a new endpoint "/api/foo"
-	 *
-	 * public function fooAction() {
-	 *     $this->ok();
-	 * }
-	 */
+	// Example: create a new endpoint "/api/foo"
+	//
+	// public function fooAction() {
+	//     $this->ok();
+	// }
 
 }
