@@ -98,7 +98,7 @@ protected/vendor/bin/sy install --dry-run # direct call: flags are kept as-is
 
 ## Tests
 
-The skeleton ships PHPUnit 10; a project only adds tests under `protected/tests/`.
+The skeleton ships PHPUnit 13; a project only adds tests under `protected/tests/`.
 The configuration lives in the `test` script itself, so there is no `phpunit.xml`
 to keep in sync:
 
