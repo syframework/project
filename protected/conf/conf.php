@@ -23,6 +23,9 @@ define('TPL_DIR', __DIR__ . '/../templates');
 // Translation files path
 define('LANG_DIR', __DIR__ . '/../lang');
 
+// Log directory
+define('LOG_DIR', __DIR__ . '/../log');
+
 // Server path to the uploaded files directory
 define('UPLOAD_DIR', __DIR__ . '/../../upload');
 

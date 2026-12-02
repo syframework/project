@@ -9,8 +9,8 @@ if ($env === 'dev') {
 	$debugger->enablePhpInfo();
 	$debugger->enableWebLog();
 	$debugger->enableTimeRecord();
-	$debugger->enableFileLog(__DIR__ . '/protected/log/app.log');
-	$debugger->enableTagLog(__DIR__ . '/protected/log');
+	$debugger->enableFileLog(LOG_DIR . '/app.log');
+	$debugger->enableTagLog(LOG_DIR);
 	$debugger->enableQueryLog();
 	opcache_reset();
 }
