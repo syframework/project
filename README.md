@@ -36,7 +36,7 @@ remembered in a state file — every decision is derived from the filesystem.
 
 | Command | Effect |
 |---|---|
-| `composer create-project sy/project [DIRECTORY]` | Installs the dependencies, then runs `sy install`: asks for the missing INI files, builds the assets, migrates the database. |
+| `composer create-project sy/project [DIRECTORY]` | Installs the dependencies, then runs `sy install`: creates the writable directories, asks for the missing INI files, builds the assets, migrates the database. |
 | `composer install` | Installs the dependencies, then `sy install`. |
 | `composer update` | Updates the dependencies, then `sy install`. |
 | `composer require sy/bootstrap-<plugin>[:version]` | Installs the plugin, then `sy install` runs through `post-update-cmd`. |
@@ -45,8 +45,7 @@ remembered in a state file — every decision is derived from the filesystem.
 | `protected/vendor/bin/sy <verb>` | The same installer, without Composer: flags are not intercepted, which is what a deploy script needs. |
 | `composer sy db [task]` | Flyway on the core schema and on every plugin schema. `migrate` by default; `info`, `repair`, `clean`, `validate` and `baseline` are accepted. |
 | `composer sy build` | Rebuilds the CSS and JS assets on demand. |
-| `composer sy doctor` | Exits non zero when a plugin file or `assets/css/app.css` is missing. A missing `protected/conf/*.ini` is only a warning: the next install generates it. |
-| `composer chown` | Gives the current user back the files created as root by the Docker build (WSL). |
+| `composer sy doctor` | Exits non zero when a plugin file or `assets/css/app.css` is missing. A missing `protected/conf/*.ini`, or a declared writable directory that is missing or closed to the web server, is only a warning: the next install fixes it. |
 | `composer format`, `composer check` | PHP_CodeSniffer fixer and checker. |
 | `composer test` | Runs the project suite with PHPUnit: `composer test [FILE OR DIRECTORY]`. |
 
@@ -148,6 +147,7 @@ Everything lives in `composer.json`, under `extra.sy`:
 "extra": {
 	"sy": {
 		"build": "if ! id -nG \"$USER\" | grep -qw docker; then echo \"build skipped: $USER is not in the docker group\" >&2; exit 0; fi; docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:24-slim sh -c 'if [ -f package-lock.json ]; then npm ci; else npm install; fi; npm install -g gulp-cli; gulp build' && sudo chown -R \"$USER\" assets && sudo find . -maxdepth 1 \\( -name node_modules -o -name package-lock.json \\) -exec chown -R \"$USER\" {} +",
+		"writable": ["@LOG_DIR", "@UPLOAD_DIR"],
 		"ini": {
 			"database": { "file": "protected/conf/database.ini", "input": { … } },
 			"smtp": { "file": "protected/conf/smtp.ini", "input": { … } }
@@ -157,22 +157,40 @@ Everything lives in `composer.json`, under `extra.sy`:
 ```
 
 - `build` is the shell command compiling the project assets; it runs in the
-  project root and only when a plugin SCSS file is newer than
-  `assets/css/app.css`. The shipped command skips itself with exit 0 when `$USER` is
+  project root when `assets/css/app.css` is missing — `protected/scss/app.scss`
+  always needs compiling — or when a plugin SCSS file is newer than it. The shipped command skips itself with exit 0 when `$USER` is
   not in the `docker` group, installs from `package-lock.json` (`npm ci`) when a lock
   exists, pins `node:24-slim` instead of a moving tag, and gives the files Docker
   created back to the current user (`chown` on `assets/`, `node_modules`,
-  `package-lock.json`);
+  `package-lock.json`). A build interrupted before that `chown` leaves root-owned
+  files: reclaim them with
+  `sudo chown -R "$USER" assets node_modules package-lock.json` — the old
+  `composer chown` did the same over `.`, `protected/log` and `upload/` included,
+  and took those back from `www-data`;
 - `ini` lists the configuration files `genini` generates when they are missing, with
   the questions asked to the developer. The skeleton declares six database questions
   (`host`, `port`, `dbname`, `username`, `password`, `charset`) and five SMTP ones
   (`host`, `port`, `username`, `password`, `encryption`); the `input` maps are shortened
   above;
+- `writable` lists the project directories the web server writes into. The
+  installer runs as you while PHP-FPM runs as `www-data`: a directory it created
+  would stay `0755`, and the application could not create `LOG_DIR/app.log`
+  inside it — the first write then prints `Warning: mkdir(): Permission denied`
+  into the page, followed by its `Cannot modify header information` cascade.
+  `sy install` creates those directories `0777`, and only those: unlike the old
+  `install-project` script, it never runs a recursive `chmod -R a+w .` and never
+  opens `protected/conf/*.ini`;
+- `@LOG_DIR` and `@UPLOAD_DIR` are not paths but project constants: `sy install`
+  reads them from `protected/conf/conf.php`, where `index.php` and the upload
+  code already read them. Move a constant (shared volume, nested directory, test
+  layout) and the installer follows — no path is copied into `composer.json`.
+  Anything that resolves outside the project is left to the server administrator;
 - `install` — absent from the skeleton — lists shell commands run **once**, just after
   the INI generation, so a later `sy install` does nothing: the place for a seed script.
 
-Add an entry to `ini` for a project-specific file, and a command to `install`
-for anything `genini` cannot express.
+Add an entry to `ini` for a project-specific file, a path to `writable` for a
+directory the web server writes into, and a command to `install` for anything
+`genini` cannot express.
 
 ## Plugin files
 
