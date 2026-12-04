@@ -6,8 +6,10 @@ A skeleton to start a new website. Build with [sy/bootstrap](https://github.com/
 
 - PHP 8.1+
 - Docker, for the asset build: `extra.sy.build` skips itself (exit 0) when the current
-  user is not in the `docker` group, so a machine without Docker can still install and
-  deploy
+  user is not in the `docker` group or when the engine is unreachable, so a machine
+  without Docker — or with Docker Desktop stopped — can still install and deploy. The
+  shipped command is a POSIX pipeline (`id`, `sudo`, `chown`): on Windows, run it from
+  WSL2 with the Docker integration enabled, otherwise the build is skipped
 
 ## Installation
 
@@ -146,7 +148,7 @@ Everything lives in `composer.json`, under `extra.sy`:
 ```json
 "extra": {
 	"sy": {
-		"build": "if ! id -nG \"$USER\" | grep -qw docker; then echo \"build skipped: $USER is not in the docker group\" >&2; exit 0; fi; docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:24-slim sh -c 'if [ -f package-lock.json ]; then npm ci; else npm install; fi; npm install -g gulp-cli; gulp build' && sudo chown -R \"$USER\" assets && sudo find . -maxdepth 1 \\( -name node_modules -o -name package-lock.json \\) -exec chown -R \"$USER\" {} +",
+		"build": "if ! id -nG \"$USER\" | grep -qw docker; then echo \"build skipped: $USER is not in the docker group\" >&2; exit 0; fi; if ! docker info >/dev/null 2>&1; then echo \"build skipped: the docker engine is not reachable\" >&2; exit 0; fi; docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:24-slim sh -c 'if [ -f package-lock.json ]; then npm ci; else npm install; fi; npm install -g gulp-cli; gulp build' && sudo chown -R \"$USER\" assets && sudo find . -maxdepth 1 \\( -name node_modules -o -name package-lock.json \\) -exec chown -R \"$USER\" {} +",
 		"writable": ["@LOG_DIR", "@UPLOAD_DIR"],
 		"ini": {
 			"database": { "file": "protected/conf/database.ini", "input": { … } },
@@ -158,13 +160,20 @@ Everything lives in `composer.json`, under `extra.sy`:
 
 - `build` is the shell command compiling the project assets; it runs in the
   project root when `assets/css/app.css` is missing — `protected/scss/app.scss`
-  always needs compiling — or when a plugin SCSS file is newer than it. The shipped command skips itself with exit 0 when `$USER` is
-  not in the `docker` group, installs from `package-lock.json` (`npm ci`) when a lock
+  always needs compiling — when a plugin SCSS file is newer than it, or when
+  `vendor/composer/installed.json` is: Composer keeps the dates of a dist
+  archive, so a freshly required plugin can look older than the compiled CSS.
+  The shipped command skips itself with exit 0 when `$USER` is
+  not in the `docker` group or when `docker info` fails — a stopped Docker Desktop
+  answers on a `npipe://` socket and cannot run a POSIX `node:24-slim` container —
+  installs from `package-lock.json` (`npm ci`) when a lock
   exists, pins `node:24-slim` instead of a moving tag, and gives the files Docker
   created back to the current user (`chown` on `assets/`, `node_modules`,
   `package-lock.json`). A build interrupted before that `chown` leaves root-owned
   files: reclaim them with
-  `sudo chown -R "$USER" assets node_modules package-lock.json` — the old
+  `sudo chown -R "$USER" assets node_modules package-lock.json`. A failed build
+  reaches `sy install` as a warning — the migrations still run and the next install
+  retries — where `composer sy build` returns the failure. The old
   `composer chown` did the same over `.`, `protected/log` and `upload/` included,
   and took those back from `www-data`;
 - `ini` lists the configuration files `genini` generates when they are missing, with
@@ -200,9 +209,9 @@ directory the web server writes into, and a command to `install` for anything
 - `assets/` are copied, or refreshed when the vendor copy is newer;
 - `templates/` are copied only when the file is missing: once copied, a
   template belongs to the project and is never overwritten;
-- the Sass build runs only when a plugin ships `scss/` (or a `.scss` file under
-  `templates/`), and only when `assets/css/app.css` is older than every plugin
-  SCSS file;
+- the Sass build runs only when a package ships `scss/` (or a `.scss` file under
+  `templates/`) — the core package included — and only when `assets/css/app.css`
+  is older than every SCSS file or than `vendor/composer/installed.json`;
 - the migrations run per plugin schema, each with its own
   `flyway_<plugin>_history` table.
 
