@@ -1,1 +1,6 @@
 $enable-responsive-font-sizes: true;
+
+// The navbar ships a dark / light / auto switch: Bootstrap 5.3 compiles the
+// `[data-bs-theme=dark]` variables only when this is on (its default, stated
+// here so a future default change cannot silently kill the switch).
+$enable-dark-mode: true;

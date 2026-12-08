@@ -97,6 +97,37 @@ composer sy db info                       # positional task, no separator needed
 protected/vendor/bin/sy install --dry-run # direct call: flags are kept as-is
 ```
 
+## Theme
+
+The navbar ships a dark / light / auto switch (`Project\Component\Nav\ThemeButton`).
+The choice is a cookie, `theme`, and it has one server-side consumer:
+
+```php
+// protected/src/Application/Page.php
+private function initTheme() {
+	$theme = ThemeButton::current();          // light | dark | auto, validated
+	if ($theme === ThemeButton::DEFAULT_THEME) return;
+	$this->setHtmlAttribute('data-bs-theme', $theme);
+}
+```
+
+`light` and `dark` are rendered on `<html>` with the document, so the browser
+never paints the other theme. `auto` follows the operating system, which only
+the browser knows: the attribute is left out, and the inline rule at the end of
+`protected/templates/Component/Nav/ThemeButton.html` fills it in before the
+content below the navbar is painted. `ThemeButton.js` applies a click at once,
+writes the same cookie and keeps `auto` current when the system preference
+changes while the page is open. A cookie the menu cannot show falls back to
+`auto`, so the value never reaches the attribute unchecked.
+
+The dark side is Bootstrap 5.3's `[data-bs-theme=dark]` block, compiled because
+`protected/scss/_variables.scss` sets `$enable-dark-mode: true`. The navbar uses
+`bg-body-tertiary` instead of the fixed `bg-light` / `navbar-light` pair, so its
+background and text follow the theme too. The brand logo is project-owned: an
+SVG drawn with `fill="currentColor"` follows the theme, a fixed dark fill does
+not. A project that themes its pages another way overrides the same attribute,
+or drops the component from `Navbar.html`.
+
 ## Tests
 
 The skeleton ships PHPUnit 13; a project only adds tests under `protected/tests/`.

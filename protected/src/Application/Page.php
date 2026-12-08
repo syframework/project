@@ -1,6 +1,7 @@
 <?php
 namespace Project\Application;
 
+use Project\Component\Nav\ThemeButton;
 use Sy\Bootstrap\Lib\Url;
 
 class Page extends \Sy\Bootstrap\Application\Page {
@@ -45,6 +46,10 @@ class Page extends \Sy\Bootstrap\Application\Page {
 	}
 
 	protected function preInit() {
+		// Theme: the cookie is the single source, the attribute is rendered by
+		// the server so no page is painted twice.
+		$this->initTheme();
+
 		// Head data
 		$this->setMeta('viewport', 'width=device-width, initial-scale=1, shrink-to-fit=no');
 		$this->setMeta('mobile-web-app-capable', 'yes');
@@ -75,6 +80,21 @@ class Page extends \Sy\Bootstrap\Application\Page {
 	}
 
 	protected function postInit() {
+	}
+
+	/**
+	 * Dark / light / auto, resolved before the first paint.
+	 *
+	 * `light` and `dark` are rendered here, on `<html>`: the browser receives
+	 * the theme with the document, so nothing can flash. `auto` follows the
+	 * operating system, which only the browser knows: the attribute is left out
+	 * and the inline rule at the end of `Component/Nav/ThemeButton.html` fills
+	 * it in, before the content below the navbar is painted.
+	 */
+	private function initTheme() {
+		$theme = ThemeButton::current();
+		if ($theme === ThemeButton::DEFAULT_THEME) return;
+		$this->setHtmlAttribute('data-bs-theme', $theme);
 	}
 
 }
