@@ -47,10 +47,6 @@ class ThemeButtonTest extends TestCase {
 	}
 
 	/**
-	 * The inline resolver repaints the meta from the CSS, so a rebranded theme
-	 * needs no change in the component.
-	 */
-	/**
 	 * `site.webmanifest` is a static file a browser reads without any page
 	 * context: it repeats the light chrome colour, so the two must not drift.
 	 */
@@ -64,6 +60,20 @@ class ThemeButtonTest extends TestCase {
 		// The splash screen is painted before the page: it takes the body
 		// background, not the navbar one.
 		$this->assertSame('#ffffff', $manifest['background_color']);
+	}
+
+	/**
+	 * `browserconfig.xml` is the same kind of file for the Windows tile: a
+	 * static answer, so it repeats the light chrome colour too.
+	 */
+	public function testTheBrowserConfigRepeatsTheLightChromeColour(): void {
+		$file = dirname(__DIR__, 4) . '/browserconfig.xml';
+		$this->assertFileExists($file);
+
+		$xml = (string)file_get_contents($file);
+
+		$this->assertSame(1, preg_match('/<TileColor>([^<]+)<\/TileColor>/', $xml, $matches));
+		$this->assertSame(ThemeButton::COLORS['light'], strtolower($matches[1]));
 	}
 
 	public function testTheTemplateRepaintsTheMetaFromTheCss(): void {
