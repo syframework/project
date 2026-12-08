@@ -118,4 +118,10 @@ return array(
   'JS updated successfully' => 'JS updated successfully',
   'Are you sure to delete this page?' => 'Are you sure to delete this page?',
   'Page not found' => 'The page you were looking for doesn\'t exist',
+
+  // Theme switch
+  'Toggle theme' => 'Toggle theme',
+  'Light' => 'Light',
+  'Dark' => 'Dark',
+  'Auto' => 'Auto',
 );

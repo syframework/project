@@ -22,6 +22,7 @@ class Navbar extends \Sy\Component\WebComponent {
 			'PROJECT'          => PROJECT,
 			'USER_CONNECT_URL' => Url::build('page', 'user-connection'),
 			'NAV'              => $this->menu(),
+			'THEME_BUTTON'     => new ThemeButton(),
 			'NAV_RIGHT'        => $this->menuRight(),
 		]);
 	}

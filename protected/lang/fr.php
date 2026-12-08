@@ -215,4 +215,10 @@ return [
 	'Subscribe to our newsletter' => 'Abonnez-vous &agrave; notre newsletter',
 	'Receive our newsletter text' => 'Pour recevoir nos coups de coeur du moment, nos bons plans et toutes nos nouveaut&eacute;s',
 	'I accept to receive this newsletter' => "J’accepte de recevoir cette newsletter et je comprends que je peux me d&eacute;sabonner facilement &agrave; tout moment",
+
+	// Theme switch
+	'Toggle theme' => 'Changer de th&egrave;me',
+	'Light'        => 'Clair',
+	'Dark'         => 'Sombre',
+	'Auto'         => 'Auto',
 ];

@@ -37,10 +37,14 @@
 
 	function updateTextareaSize(event) {
 		var target = event.target;
-		if (target.tagName === 'TEXTAREA' && !target.classList.contains('cke_source')) {
-			autosize(target);
-			autosize.update(target);
-		}
+		if (target.tagName !== 'TEXTAREA') return;
+		// The editor chrome owns its own layout: the CKEditor 4 source area
+		// (`.cke_source`, until the 2.0 switch) and every HugeRTE widget —
+		// dialogs (`code`, component, translation) build their textareas inside
+		// `.tox`, and autosize would fight the dialog height.
+		if (target.closest('.cke_source, .tox')) return;
+		autosize(target);
+		autosize.update(target);
 	}
 
 	// Tooltips
