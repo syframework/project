@@ -111,6 +111,12 @@ private function initTheme() {
 }
 ```
 
+The same method ships `theme-color`, the colour of the browser chrome on mobile:
+`ThemeButton::COLORS` mirrors the Bootstrap defaults of the navbar background
+(`--bs-tertiary-bg`, `#f8f9fa` / `#2b3035`) for the server-rendered value, and
+both scripts repaint the meta from the computed CSS instead of a constant — a
+project that rebrands its theme updates the constant, or nothing at all.
+
 `light` and `dark` are rendered on `<html>` with the document, so the browser
 never paints the other theme. `auto` follows the operating system, which only
 the browser knows: the attribute is left out, and the inline rule at the end of

@@ -32,6 +32,27 @@
 	/** Stored choice, as the template rendered it. */
 	let choice = switcher.getAttribute('data-sy-theme') || 'auto';
 
+	/**
+	 * Tint the browser chrome with the navbar colour.
+	 *
+	 * The colour is read back from the page — the navbar itself, whatever its
+	 * variant (`bg-body-tertiary` in the skeleton, `bg-primary` in a branded
+	 * project), then the tertiary background when the navbar is transparent —
+	 * instead of being duplicated here. `ThemeButton::COLORS` only mirrors it
+	 * for the server-rendered value. The inline copy in the template mirrors
+	 * this function: it has to run before the first frame.
+	 */
+	function paintChrome() {
+		const meta = document.querySelector('meta[name="theme-color"]');
+		if (!meta) return;
+		const navbar = document.querySelector('.navbar');
+		let colour = navbar ? window.getComputedStyle(navbar).backgroundColor : '';
+		if (colour === '' || colour === 'transparent' || colour === 'rgba(0, 0, 0, 0)') {
+			colour = window.getComputedStyle(root).getPropertyValue('--bs-tertiary-bg').trim();
+		}
+		if (colour !== '') meta.setAttribute('content', colour);
+	}
+
 	/** Theme the choice stands for: only `auto` follows the system. */
 	function resolve(theme) {
 		if (theme !== 'auto') return theme;
@@ -65,6 +86,7 @@
 	function apply(theme, remember) {
 		choice = theme;
 		root.setAttribute('data-bs-theme', resolve(theme));
+		paintChrome();
 		if (remember) {
 			document.cookie = COOKIE + '=' + theme + '; path=/; max-age=' + MAX_AGE + '; samesite=lax';
 		}
@@ -88,4 +110,5 @@
 	// Fallback for a page that did not get the inline resolver (a project that
 	// renders the component outside the skeleton layout).
 	if (!root.getAttribute('data-bs-theme')) apply(choice, false);
+	else paintChrome();
 })();

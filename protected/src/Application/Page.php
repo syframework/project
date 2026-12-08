@@ -67,7 +67,6 @@ class Page extends \Sy\Bootstrap\Application\Page {
 		$this->setFavicon(WEB_ROOT . '/assets/img/icons/favicon.ico');
 		$this->setMeta('msapplication-TileColor', '#ffffff');
 		$this->setMeta('msapplication-config', WEB_ROOT . '/browserconfig.xml');
-		$this->setMeta('theme-color', '#ffffff');
 
 		// Application css
 		$this->addCssLink(WEB_ROOT . '/assets/css/app.css');
@@ -93,8 +92,10 @@ class Page extends \Sy\Bootstrap\Application\Page {
 	 */
 	private function initTheme() {
 		$theme = ThemeButton::current();
-		if ($theme === ThemeButton::DEFAULT_THEME) return;
-		$this->setHtmlAttribute('data-bs-theme', $theme);
+		if ($theme !== ThemeButton::DEFAULT_THEME) $this->setHtmlAttribute('data-bs-theme', $theme);
+		// The browser chrome follows the same theme, including on `auto`: the
+		// inline resolver replaces this light value before the first paint.
+		$this->setMeta('theme-color', ThemeButton::color($theme));
 	}
 
 }
