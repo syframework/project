@@ -106,8 +106,8 @@ The choice is a cookie, `theme`, and it has one server-side consumer:
 // protected/src/Application/Page.php
 private function initTheme() {
 	$theme = ThemeButton::current();          // light | dark | auto, validated
-	if ($theme === ThemeButton::DEFAULT_THEME) return;
-	$this->setHtmlAttribute('data-bs-theme', $theme);
+	if ($theme !== ThemeButton::DEFAULT_THEME) $this->setHtmlAttribute('data-bs-theme', $theme);
+	$this->setMeta('theme-color', ThemeButton::color($theme));
 }
 ```
 
@@ -116,6 +116,14 @@ The same method ships `theme-color`, the colour of the browser chrome on mobile:
 (`--bs-tertiary-bg`, `#f8f9fa` / `#2b3035`) for the server-rendered value, and
 both scripts repaint the meta from the computed CSS instead of a constant — a
 project that rebrands its theme updates the constant, or nothing at all.
+
+Two files repeat that light colour and cannot follow the theme, because a
+browser reads them without a page: `site.webmanifest` (`theme_color`, while
+`background_color` keeps the body white so the splash matches the first paint)
+and `browserconfig.xml` (`TileColor`, mirrored in the `msapplication-TileColor`
+meta, which reads `ThemeButton::COLORS['light']`). Rebranding means touching
+those two files, the constant and the SCSS; a test fails when the manifest and
+the constant disagree.
 
 `light` and `dark` are rendered on `<html>` with the document, so the browser
 never paints the other theme. `auto` follows the operating system, which only
