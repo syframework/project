@@ -50,6 +50,22 @@ class ThemeButtonTest extends TestCase {
 	 * The inline resolver repaints the meta from the CSS, so a rebranded theme
 	 * needs no change in the component.
 	 */
+	/**
+	 * `site.webmanifest` is a static file a browser reads without any page
+	 * context: it repeats the light chrome colour, so the two must not drift.
+	 */
+	public function testTheManifestRepeatsTheLightChromeColour(): void {
+		$file = dirname(__DIR__, 4) . '/site.webmanifest';
+		$this->assertFileExists($file);
+
+		$manifest = json_decode((string)file_get_contents($file), true);
+
+		$this->assertSame(ThemeButton::COLORS['light'], $manifest['theme_color']);
+		// The splash screen is painted before the page: it takes the body
+		// background, not the navbar one.
+		$this->assertSame('#ffffff', $manifest['background_color']);
+	}
+
 	public function testTheTemplateRepaintsTheMetaFromTheCss(): void {
 		$html = (string)new ThemeButton();
 

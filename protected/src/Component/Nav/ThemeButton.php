@@ -34,6 +34,12 @@ class ThemeButton extends \Sy\Component\WebComponent {
 	/**
 	 * Browser chrome colour of each theme: the navbar background, which is the
 	 * band the browser draws its address bar next to (`--bs-tertiary-bg`).
+	 *
+	 * `site.webmanifest` (`theme_color`) and `browserconfig.xml` (`TileColor`)
+	 * are static files a browser reads without any page context: they repeat the
+	 * light value and cannot follow the theme. Rebranding the skeleton means
+	 * touching the three places — the scripts read the CSS back, so the constant
+	 * itself only serves the server-rendered meta on the first visit.
 	 */
 	public const COLORS = ['light' => '#f8f9fa', 'dark' => '#2b3035'];
 
