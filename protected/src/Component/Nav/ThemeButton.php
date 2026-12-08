@@ -31,6 +31,12 @@ class ThemeButton extends \Sy\Component\WebComponent {
 	 */
 	public const DEFAULT_THEME = 'auto';
 
+	/**
+	 * Browser chrome colour of each theme: the navbar background, which is the
+	 * band the browser draws its address bar next to (`--bs-tertiary-bg`).
+	 */
+	public const COLORS = ['light' => '#f8f9fa', 'dark' => '#2b3035'];
+
 	public function __construct() {
 		parent::__construct();
 		$this->mount(fn() => $this->init());
@@ -45,6 +51,20 @@ class ThemeButton extends \Sy\Component\WebComponent {
 		$theme = \Sy\Http::cookie(self::COOKIE, self::DEFAULT_THEME);
 		if (!is_string($theme) or !in_array($theme, self::THEMES, true)) return self::DEFAULT_THEME;
 		return $theme;
+	}
+
+	/**
+	 * `theme-color` content of a theme.
+	 *
+	 * `auto` cannot be resolved here (no access to the system preference), so it
+	 * gets the light value: that is what a page without JavaScript renders, and
+	 * the inline resolver replaces it before the first paint otherwise.
+	 *
+	 * @param  string $theme light | dark | auto
+	 * @return string
+	 */
+	public static function color($theme) {
+		return self::COLORS[$theme] ?? self::COLORS['light'];
 	}
 
 	private function init() {

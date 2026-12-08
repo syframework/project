@@ -33,6 +33,33 @@ class ThemeButtonTest extends TestCase {
 		$this->assertSame('auto', ThemeButton::current());
 	}
 
+	/**
+	 * The browser chrome follows the same theme: the navbar colour, which is
+	 * what the browser draws its address bar next to.
+	 */
+	public function testTheChromeColourFollowsTheTheme(): void {
+		$this->assertSame('#f8f9fa', ThemeButton::color('light'));
+		$this->assertSame('#2b3035', ThemeButton::color('dark'));
+		// `auto` cannot be resolved server-side: a page without JavaScript
+		// renders light, so that is the value to ship.
+		$this->assertSame('#f8f9fa', ThemeButton::color('auto'));
+		$this->assertSame('#f8f9fa', ThemeButton::color('purple'));
+	}
+
+	/**
+	 * The inline resolver repaints the meta from the CSS, so a rebranded theme
+	 * needs no change in the component.
+	 */
+	public function testTheTemplateRepaintsTheMetaFromTheCss(): void {
+		$html = (string)new ThemeButton();
+
+		$this->assertStringContainsString("meta[name=\"theme-color\"]", $html);
+		// The navbar is the band the chrome sits next to; the variable is the
+		// fallback when that navbar has no background of its own.
+		$this->assertStringContainsString("querySelector('.navbar')", $html);
+		$this->assertStringContainsString('--bs-tertiary-bg', $html);
+	}
+
 	public function testRendersOneEntryPerThemeOnTheChosenOne(): void {
 		$_COOKIE[ThemeButton::COOKIE] = 'dark';
 

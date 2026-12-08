@@ -28,4 +28,4 @@
 		</ul>
 	</li>
 </ul>
-<script>if(!document.documentElement.getAttribute('data-bs-theme'))document.documentElement.setAttribute('data-bs-theme',window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
+<script>(function(){var d=document.documentElement,m=document.querySelector('meta[name="theme-color"]');if(!d.getAttribute('data-bs-theme'))d.setAttribute('data-bs-theme',window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(!m)return;var n=document.querySelector('.navbar'),c=n?getComputedStyle(n).backgroundColor:'';if(!c||c=='transparent'||c=='rgba(0, 0, 0, 0)')c=getComputedStyle(d).getPropertyValue('--bs-tertiary-bg').trim();if(c)m.setAttribute('content',c)})();</script>
