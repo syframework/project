@@ -193,7 +193,7 @@ Everything lives in `composer.json`, under `extra.sy`:
 ```json
 "extra": {
 	"sy": {
-		"build": "if ! id -nG \"$USER\" | grep -qw docker; then echo \"build skipped: $USER is not in the docker group\" >&2; exit 0; fi; if ! docker info >/dev/null 2>&1; then echo \"build skipped: the docker engine is not reachable\" >&2; exit 0; fi; docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:24-slim sh -c 'if [ -f package-lock.json ]; then npm ci; else npm install; fi; npm install -g gulp-cli; gulp build' && sudo chown -R \"$USER\" assets && sudo find . -maxdepth 1 \\( -name node_modules -o -name package-lock.json \\) -exec chown -R \"$USER\" {} +",
+		"build": "if ! id -nG \"$USER\" | grep -qw docker; then echo \"build skipped: $USER is not in the docker group\" >&2; exit 0; fi; if ! docker info >/dev/null 2>&1; then echo \"build skipped: the docker engine is not reachable\" >&2; exit 0; fi; docker run --pull always --rm -v \"$PWD\":/syproject -w /syproject node:24-slim sh -c 'npm install --no-audit --no-fund && ./node_modules/.bin/gulp build' && sudo chown -R \"$USER\" assets && sudo find . -maxdepth 1 \\( -name node_modules -o -name package-lock.json \\) -exec chown -R \"$USER\" {} +",
 		"writable": ["@LOG_DIR", "@UPLOAD_DIR"],
 		"ini": {
 			"database": { "file": "protected/conf/database.ini", "input": { … } },
@@ -204,17 +204,24 @@ Everything lives in `composer.json`, under `extra.sy`:
 ```
 
 - `build` is the shell command compiling the project assets; it runs in the
-  project root when `assets/css/app.css` is missing — `protected/scss/app.scss`
-  always needs compiling — when a plugin SCSS file is newer than it, or when
-  `vendor/composer/installed.json` is: Composer keeps the dates of a dist
-  archive, so a freshly required plugin can look older than the compiled CSS.
+  project root on **every** `sy install`, with no freshness test: Composer keeps
+  the dates of a dist archive, so a comparison made a freshly required plugin
+  look older than the compiled CSS and its styles were never compiled. The
+  build is cheap next to a missing stylesheet, and `sy doctor` still names a
+  stale or missing `assets/css/app.css`.
   The shipped command skips itself with exit 0 when `$USER` is
   not in the `docker` group or when `docker info` fails — a stopped Docker Desktop
   answers on a `npipe://` socket and cannot run a POSIX `node:24-slim` container —
-  installs from `package-lock.json` (`npm ci`) when a lock
-  exists, pins `node:24-slim` instead of a moving tag, and gives the files Docker
-  created back to the current user (`chown` on `assets/`, `node_modules`,
-  `package-lock.json`). A build interrupted before that `chown` leaves root-owned
+  pins `node:24-slim` instead of a moving tag, and gives the files Docker created
+  back to the current user (`chown` on `assets/`, `node_modules`,
+  `package-lock.json`). Since the build runs on every install, the command keeps
+  it cheap: `npm install` does nothing when `node_modules` already matches, and
+  `./node_modules/.bin/gulp build` replaces the global `gulp-cli` install — a few
+  seconds on a warm tree, against a full download on the first run. `npm install`
+  (not `npm ci`) is deliberate: it reconciles a partially deleted `node_modules`
+  and a `package.json` edited without a regenerated lock, where `npm ci` would
+  either wipe the tree or fail; it may therefore update `package-lock.json`, which
+  shows up in `git status`. A build interrupted before that `chown` leaves root-owned
   files: reclaim them with
   `sudo chown -R "$USER" assets node_modules package-lock.json`. A failed build
   reaches `sy install` as a warning — the migrations still run and the next install
@@ -254,9 +261,9 @@ directory the web server writes into, and a command to `install` for anything
 - `assets/` are copied, or refreshed when the vendor copy is newer;
 - `templates/` are copied only when the file is missing: once copied, a
   template belongs to the project and is never overwritten;
-- the Sass build runs only when a package ships `scss/` (or a `.scss` file under
-  `templates/`) — the core package included — and only when `assets/css/app.css`
-  is older than every SCSS file or than `vendor/composer/installed.json`;
+- the Sass build runs on every install, whether or not a package ships `scss/`:
+  the skeleton alone needs `protected/scss/app.scss` compiled. `sy doctor`
+  compares `assets/css/app.css` with the plugin and core SCSS files instead;
 - the migrations run per plugin schema, each with its own
   `flyway_<plugin>_history` table.
 
