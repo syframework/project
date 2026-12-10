@@ -19,7 +19,7 @@ define('WEB_ROOT', '');
 
 // Server path to the project root.
 // Every other path below is written from here, and the framework reads it to
-// stamp the asset URLs (`Lib\Asset`): one deployment root, no `../` ladders.
+// stamp the asset URLs (`Lib\Url::asset()`): one root, no `../` ladders.
 define('PROJECT_DIR', dirname(__DIR__, 2));
 
 // Templates path
