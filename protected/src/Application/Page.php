@@ -68,11 +68,12 @@ class Page extends \Sy\Bootstrap\Application\Page {
 		$this->setMeta('msapplication-TileColor', ThemeButton::color('light'));
 		$this->setMeta('msapplication-config', WEB_ROOT . '/browserconfig.xml');
 
-		// Application css
-		$this->addCssLink(WEB_ROOT . '/assets/css/app.css');
+		// Application css, stamped: the browser and the service worker both keep
+		// the file, so only a new URL delivers a new build.
+		$this->addCssLink(Url::asset('assets/css/app.css'));
 
 		// Application js
-		$this->addJsLink(WEB_ROOT . '/assets/js/app.js');
+		$this->addJsLink(Url::asset('assets/js/app.js'));
 
 		// Navbar menu
 		$this->setLayoutVars(['_NAV' => new \Project\Component\Nav\Navbar()]);
