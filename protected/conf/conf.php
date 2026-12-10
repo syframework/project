@@ -17,17 +17,22 @@ define('PROJECT_KEY', md5(PROJECT));
 // Client path to project root directory starting at document root.
 define('WEB_ROOT', '');
 
+// Server path to the project root.
+// Every other path below is written from here, and the framework reads it to
+// stamp the asset URLs (`Lib\Asset`): one deployment root, no `../` ladders.
+define('PROJECT_DIR', dirname(__DIR__, 2));
+
 // Templates path
-define('TPL_DIR', __DIR__ . '/../templates');
+define('TPL_DIR', PROJECT_DIR . '/protected/templates');
 
 // Translation files path
-define('LANG_DIR', __DIR__ . '/../lang');
+define('LANG_DIR', PROJECT_DIR . '/protected/lang');
 
 // Log directory
-define('LOG_DIR', __DIR__ . '/../log');
+define('LOG_DIR', PROJECT_DIR . '/protected/log');
 
 // Server path to the uploaded files directory
-define('UPLOAD_DIR', __DIR__ . '/../../upload');
+define('UPLOAD_DIR', PROJECT_DIR . '/upload');
 
 // Client path to the uploaded files directory
 define('UPLOAD_ROOT', WEB_ROOT . '/upload');
@@ -38,14 +43,8 @@ define('AVATAR_DIR', UPLOAD_DIR . '/avatar');
 // Client path to the uploaded avatars directory
 define('AVATAR_ROOT', UPLOAD_ROOT . '/avatar');
 
-// Client path to the default avatars directory.
-define('DEFAULT_AVATAR_DIR', __DIR__ . '/../../assets/img/avatar');
-
-// Client path to the default avatars directory.
-define('DEFAULT_AVATAR_ROOT', WEB_ROOT . '/assets/img/avatar');
-
 // Svg icons directory
-define('SVG_ICON_DIR', __DIR__ . '/../svg/icon');
+define('SVG_ICON_DIR', PROJECT_DIR . '/protected/svg/icon');
 
 //------------------------------------------------------------------------------
 // Controller trigger
@@ -74,13 +73,13 @@ define('ACTION_PARAM', ACTION_TRIGGER . '_param');
 define('DB_CRUD_CACHE', false);
 
 // Cache directory
-define('CACHE_DIR', '/tmp/' . basename(realpath(__DIR__ . '/../../')));
+define('CACHE_DIR', '/tmp/' . basename(PROJECT_DIR));
 
 // Database informations
-define('DATABASE_CONFIG', parse_ini_file(__DIR__ . '/database.ini'));
+define('DATABASE_CONFIG', parse_ini_file(PROJECT_DIR . '/protected/conf/database.ini'));
 
 // SMTP informations
-define('SMTP_CONFIG', parse_ini_file(__DIR__ . '/smtp.ini'));
+define('SMTP_CONFIG', parse_ini_file(PROJECT_DIR . '/protected/conf/smtp.ini'));
 
 // Project team mail
 define('TEAM_MAIL', 'contact@' . PROJECT_DOMAIN);
